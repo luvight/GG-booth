@@ -1,0 +1,2640 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>GG 포토부스</title>
+<meta name="description" content="나만의 포토부스 GG — itsagoodgame.com">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GG Photo Booth">
+<meta property="og:description" content="나만의 포토부스 GG">
+<meta property="og:url" content="https://luvight.github.io/GG-booth/">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Hahmlet:wght@100..900&family=JetBrains+Mono:wght@400..800&display=swap">
+<style>
+/*
+  Three worlds considered:
+  1. Glossy white photo kiosk UI (bright, clinical, forgettable)
+  2. Retro Japanese purikura pink-sticker booth (noisy, childish)
+  3. Analog contact-sheet darkroom & red-velvet booth console (matte charcoal #141414,
+     warm tungsten ivory #f3efe6, crimson shutter accent #b91c1c, crisp contact-sheet borders)
+  Chosen: Analog contact-sheet darkroom & booth console — lets the 8 templates (especially
+  crimson magazine, red-star collage, fisheye bezel, and off-white editorial grid) pop like
+  real printed photo sheets resting on a dark studio light-table.
+*/
+
+:root {
+  --bg: #111111;
+  --surface: #1b1b1b;
+  --surface-2: #242424;
+  --line: #2e2e2e;
+  --ink: #f4f1ea;
+  --muted: #9e998e;
+  --accent: #c81e2b;
+  --accent-soft: #e03a47;
+  --paper-cream: #f4f0e8;
+  --ok: #34d399;
+  --radius: 14px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+#modalImg {
+  -webkit-touch-callout: default !important;
+  -webkit-user-select: auto !important;
+  user-select: auto !important;
+  pointer-events: auto !important;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  padding-bottom: calc(92px + var(--safe-b));
+}
+
+button, input, select {
+  font-family: inherit;
+  color: inherit;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(17, 17, 17, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand img {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+.brand-title {
+  font-family: 'Bodoni Moda', 'Hahmlet', serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.12;
+  white-space: nowrap;
+}
+
+.brand-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 1.1;
+  margin-top: -1px;
+  display: block;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.btn-pill {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 12px;
+  height: 36px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.btn-pill:active { transform: scale(0.96); }
+.btn-pill.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Main layout: stacked on phone, two-column studio bench on wide screens */
+.workspace {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px 14px 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 860px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
+    align-items: start;
+    padding: 20px 24px 0;
+    gap: 24px;
+  }
+  .controls-col {
+    position: sticky;
+    top: 74px;
+  }
+}
+
+.stage-col, .controls-col {
+  min-width: 0;
+}
+
+/* Live studio stage */
+.stage-wrap {
+  background:
+    radial-gradient(circle at 50% 0%, #242220 0%, #141414 68%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.canvas-box {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#boothCanvas {
+  display: block;
+  max-width: 100%;
+  max-height: 62vh;
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stage-hint {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.45;
+}
+
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.btn-upload {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid #3c3c3c;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 1 1 140px;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.btn-upload:active { transform: scale(0.97); }
+.btn-upload.accent {
+  background: var(--paper-cream);
+  color: #141414;
+  border-color: var(--paper-cream);
+}
+
+/* Slot strip for quick individual editing */
+.slot-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  width: 100%;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
+}
+.slot-strip::-webkit-scrollbar { display: none; }
+
+.slot-chip {
+  position: relative;
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 10px;
+  border: 1.5px solid #383838;
+  background: #202020;
+  overflow: hidden;
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.slot-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.slot-chip .slot-num {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  background: rgba(0,0,0,0.68);
+  color: #fff;
+  font-size: 10px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  line-height: 1.2;
+}
+
+/* Template Picker */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 12px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.panel-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.panel-meta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.tpl-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  padding: 2px 2px 6px;
+  scrollbar-width: none;
+}
+.tpl-strip::-webkit-scrollbar { display: none; }
+
+.tpl-btn {
+  scroll-snap-align: start;
+  flex: 0 0 92px;
+  border: 1.5px solid var(--line);
+  background: #161616;
+  border-radius: 12px;
+  padding: 7px 6px 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+}
+
+.tpl-btn:active { transform: scale(0.96); }
+
+.tpl-btn.active {
+  border-color: var(--accent-soft);
+  background: #231719;
+}
+
+.tpl-thumb {
+  width: 100%;
+  height: 54px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.12);
+}
+
+.tpl-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+/* Segmented controls */
+.ctrl-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.ctrl-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.seg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.seg {
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.seg.active {
+  background: var(--paper-cream);
+  color: #141414;
+  border-color: var(--paper-cream);
+}
+
+.seg.red.active {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.text-input {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #141414;
+  color: var(--ink);
+  padding: 0 12px;
+  font-size: 14px;
+  outline: none;
+}
+.text-input:focus { border-color: var(--accent-soft); }
+
+.swatch-row {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.swatch {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 2px solid #3a3a3a;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s ease;
+}
+
+.swatch.active {
+  border-color: #fff;
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.range-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: #333;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--paper-cream);
+  border: 2px solid #141414;
+  cursor: pointer;
+}
+
+.toggle-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toggle-btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+/* Sticky bottom save bar */
+.savebar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 10px 14px calc(10px + var(--safe-b));
+  background: rgba(17, 17, 17, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+}
+
+.savebar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.btn-save {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 13px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.btn-save:active { transform: scale(0.98); }
+
+.btn-clear {
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Toast notification */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(76px + var(--safe-b));
+  transform: translateX(-50%) translateY(16px);
+  background: #f4f0e8;
+  color: #141414;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 60;
+  white-space: nowrap;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Hidden file inputs */
+input[type="file"] { display: none; }
+
+/* Inline modal for saved image preview */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0,0,0,0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-backdrop.show { display: flex; }
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 88vh;
+}
+
+.modal-card img {
+  width: 100%;
+  max-height: 55vh;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #0d0d0d;
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.modal-close {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--ink);
+  border-radius: 999px;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.modal-note {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.45;
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <img src="gg-white.png" alt="GG">
+    <div>
+      <div class="brand-title">GG Photo Booth</div>
+      <a class="brand-sub" href="https://itsagoodgame.com" style="color:inherit;text-decoration:none;">itsagoodgame.com</a>
+    </div>
+  </div>
+  <div class="top-actions" style="display:none;">
+    <button type="button" class="btn-pill" id="btnSample">샘플</button>
+    <button type="button" class="btn-pill primary" id="btnTopUpload">사진 넣기</button>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="stage-col">
+    <div class="stage-wrap">
+      <div class="upload-row" style="margin:0 0 8px 0;gap:6px;">
+        <button type="button" class="btn-upload accent" id="btnPickMulti" style="height:34px;font-size:12px;padding:0 12px;border-radius:10px;">사진 여러 장 한 번에</button>
+        <button type="button" class="btn-upload" id="btnSwapOrder" style="height:34px;font-size:12px;padding:0 12px;border-radius:10px;">순서 섞기</button>
+      </div>
+      <div class="canvas-box">
+        <canvas id="boothCanvas" width="1200" height="1500" aria-label="포토부스 미리보기" oncontextmenu="return false;" draggable="false"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls-col">
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">프레임 종류 (8종)</span>
+        <span class="panel-meta" id="tplMeta">5 cuts</span>
+      </div>
+      <div class="tpl-strip" id="tplStrip"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">GG 로고</span>
+        <span class="panel-meta">원본 투명 PNG</span>
+      </div>
+      <div class="ctrl-grid">
+        <div>
+          <div class="ctrl-label"><span>위치</span></div>
+          <div class="seg-row" id="ggPosRow">
+            <button type="button" class="seg red" data-val="corner">우하단</button>
+            <button type="button" class="seg red" data-val="top">상단</button>
+            <button type="button" class="seg red" data-val="off">끄기</button>
+          </div>
+        </div>
+        <div>
+          <div class="ctrl-label"><span>로고 색</span></div>
+          <div class="swatch-row" id="ggColorRow" style="align-items:center;">
+            <button type="button" class="seg" data-val="auto" style="height:36px;padding:0 12px;flex:0 0 auto;">랜덤</button>
+            <button type="button" class="swatch" data-val="#ffffff" style="background:#ffffff" aria-label="화이트"></button>
+            <button type="button" class="swatch" data-val="#8b1420" style="background:#8b1420" aria-label="레드"></button>
+            <button type="button" class="swatch" data-val="#14422b" style="background:#14422b" aria-label="그린"></button>
+            <button type="button" class="swatch" data-val="#0a0a0a" style="background:#0a0a0a" aria-label="블랙"></button>
+            <label class="swatch" id="ggColorCustomLabel" title="직접 색상 선택" style="background:conic-gradient(#ff3b30,#ffcc00,#34c759,#007aff,#af52de,#ff3b30);position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <input type="color" id="ggColorCustom" value="#d9a05b" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;border:0;padding:0;">
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="panel-title">필터 · 질감 · 문구</span>
+        <span class="panel-meta">LIVE</span>
+      </div>
+      <div class="ctrl-grid">
+        <div>
+          <div class="ctrl-label"><span>필터</span></div>
+          <div class="seg-row" id="filterRow">
+            <button type="button" class="seg" data-val="none">원본</button>
+            <button type="button" class="seg" data-val="bw">흑백</button>
+            <button type="button" class="seg" data-val="tape">레드</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="ctrl-label"><span>그레인 노이즈</span><span id="noiseVal">22</span></div>
+          <div class="range-wrap">
+            <input type="range" id="noiseSlider" min="0" max="100" value="22">
+            <button type="button" class="toggle-btn" id="snowToggle">눈 내림</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="ctrl-label"><span>커스텀 문구</span><span class="panel-meta">비우면 기본값</span></div>
+          <input type="text" class="text-input" id="captionInput" placeholder="예: ITSAGOODGAME · 2026.12.25">
+        </div>
+
+        <div id="paperControls">
+          <div class="ctrl-label"><span>배경 컬러</span></div>
+          <div class="swatch-row" id="paperSwatches" style="align-items:center;">
+            <button type="button" class="seg" id="btnPaperRand" data-rand="1" style="height:36px;padding:0 12px;flex:0 0 auto;">랜덤</button>
+            <button type="button" class="swatch" data-color="#ffffff" style="background:#ffffff" aria-label="화이트"></button>
+            <button type="button" class="swatch" data-color="#8b1420" style="background:#8b1420" aria-label="레드"></button>
+            <button type="button" class="swatch" data-color="#14422b" style="background:#14422b" aria-label="그린"></button>
+            <button type="button" class="swatch" data-color="#0a0a0a" style="background:#0a0a0a" aria-label="블랙"></button>
+            <label class="swatch" id="paperCustomLabel" title="직접 색상 선택" style="background:conic-gradient(#ff3b30,#ffcc00,#34c759,#007aff,#af52de,#ff3b30);position:relative;overflow:hidden;cursor:pointer;display:flex;align-items:center;justify-content:center;">
+              <input type="color" id="paperCustom" value="#f4f0e8" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;border:0;padding:0;">
+            </label>
+          </div>
+          <div class="seg-row" id="patternRow" style="margin-top:8px;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="seg" data-val="plain">민무늬</button>
+            <button type="button" class="seg" data-val="grid">모눈</button>
+            <button type="button" class="seg" data-bg="bg-tree.webp" style="flex:0 0 auto;padding:0 12px;">트리</button>
+            <button type="button" class="seg" data-bg="bg-velvet.webp" style="flex:0 0 auto;padding:0 12px;">별</button>
+            <button type="button" class="seg" id="btnBgUpload" style="flex:0 0 auto;padding:0 12px;">+ 배경 사진</button>
+          </div>
+          <div id="bgAdjustWrap" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.10);flex-direction:column;gap:8px;">
+            <div class="range-wrap">
+              <span style="font-size:11px;font-weight:700;color:#d6d3cb;min-width:56px;">배경 크기</span>
+              <input type="range" id="bgZoomSlider" min="100" max="300" step="2" value="100" style="flex:1;">
+              <span style="font-size:11px;font-weight:700;color:#f4f0e8;min-width:34px;text-align:right;" id="bgZoomVal">100%</span>
+            </div>
+            <div class="range-wrap">
+              <span style="font-size:11px;font-weight:700;color:#d6d3cb;min-width:56px;">배경 가로</span>
+              <input type="range" id="bgPanXSlider" min="0" max="100" step="1" value="50" style="flex:1;">
+              <span style="font-size:11px;font-weight:700;color:#f4f0e8;min-width:34px;text-align:right;" id="bgPanXVal">50%</span>
+            </div>
+            <div class="range-wrap">
+              <span style="font-size:11px;font-weight:700;color:#d6d3cb;min-width:56px;">배경 세로</span>
+              <input type="range" id="bgPanYSlider" min="0" max="100" step="1" value="50" style="flex:1;">
+              <span style="font-size:11px;font-weight:700;color:#f4f0e8;min-width:34px;text-align:right;" id="bgPanYVal">50%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="savebar">
+  <div class="savebar-inner">
+    <button type="button" class="btn-clear" id="btnReset">비우기</button>
+    <button type="button" class="btn-save" id="btnSave">고화질 저장 / 공유</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">저장할 이미지 준비 완료!</div>
+
+<div class="modal-backdrop" id="previewModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span>완성된 이미지</span>
+      <button type="button" class="modal-close" id="btnCloseModal">닫기</button>
+    </div>
+    <img id="modalImg" alt="완성 이미지">
+    <div class="modal-note">공유 시트에서 「이미지 저장」(갤럭시: 다운로드/저장)을 누르거나<br>위 이미지를 길게 눌러 사진앱에 바로 저장하세요.</div>
+    <a class="btn-save" id="modalDownload" download="itsagoodgame.png" href="#">사진 저장 / 공유</a>
+  </div>
+</div>
+
+<input type="file" id="fileMulti" accept="image/*" multiple>
+<input type="file" id="fileSingle" accept="image/*">
+<input type="file" id="fileBg" accept="image/*">
+
+<script>
+(() => {
+  const TEMPLATES = [
+    {
+      id: 'redstar',
+      name: '4컷 별',
+      slots: 4,
+      w: 1600, h: 1120,
+      defaultFilter: 'film',
+      bg: '#7d0f18',
+      thumbHtml: `<div style="width:100%;height:100%;background:#7d0f18;display:flex;gap:0;"><div style="width:46%;display:flex;justify-content:center;padding:3px 0;"><div style="width:10px;height:100%;background:#ece6d6;display:flex;flex-direction:column;gap:1px;"><div style="flex:1;background:#5a5248"></div><div style="flex:1;background:#786f62"></div><div style="flex:1;background:#4d453c"></div></div></div><div style="flex:1;background:#e8e0d5;position:relative;"><span style="position:absolute;right:4px;top:4px;color:#7d0404;font-size:10px;">★</span><span style="position:absolute;left:5px;bottom:6px;color:#7d0404;font-size:8px;">★</span></div></div>`
+    },
+    {
+      id: 'single',
+      name: '1컷 싱글',
+      slots: 1,
+      w: 1200, h: 1560,
+      defaultFilter: 'none',
+      bg: '#1c1917',
+      thumbHtml: `<div style="width:100%;height:100%;background:repeating-linear-gradient(125deg,#181818 0 4px,#efe9da 4px 8px);display:flex;align-items:center;justify-content:center;"><div style="width:24px;height:30px;border-radius:3px;background:#8c877d;border:1.5px solid rgba(255,255,255,0.85);box-shadow:0 2px 5px rgba(0,0,0,0.4);"></div></div>`
+    },
+    {
+      id: 'retro',
+      name: '4컷 테이프',
+      slots: 4,
+      w: 1200, h: 1620,
+      defaultFilter: 'tape',
+      bg: '#d9d3c7',
+      thumbHtml: `<div style="width:100%;height:100%;background:#d9d3c7;padding:4px;display:flex;flex-direction:column;gap:2px;"><div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2px;"><div style="background:#5a6b7c"></div><div style="background:#7a6a58"></div><div style="background:#6d5a5a"></div><div style="background:#4b5a55"></div></div><div style="height:6px;background:#222;border-radius:2px;"></div></div>`
+    },
+    {
+      id: 'fisheye',
+      name: '1컷 어안',
+      slots: 1,
+      w: 1200, h: 1500,
+      defaultFilter: 'film',
+      bg: '#0c0c0c',
+      thumbHtml: `<div style="width:100%;height:100%;background:#0c0c0c;display:flex;align-items:center;justify-content:center;"><div style="width:34px;height:34px;border-radius:999px;background:radial-gradient(circle,#c7a56d,#5b4328);border:2px solid #2b2b2b;"></div></div>`
+    },
+    {
+      id: 'bwstrip',
+      name: '4컷 흑백',
+      slots: 4,
+      w: 720, h: 2060,
+      defaultFilter: 'bw',
+      bg: '#161616',
+      thumbHtml: `<div style="width:100%;height:100%;background:#161616;display:flex;justify-content:center;padding:3px 0;"><div style="width:20px;height:100%;background:#f2f2f2;padding:2px;display:flex;flex-direction:column;gap:2px;"><div style="flex:1;background:#1e1e1e"></div><div style="flex:1;background:#595959"></div><div style="flex:1;background:#2f2f2f"></div><div style="flex:1;background:#444444"></div></div></div>`
+    },
+    {
+      id: 'editorial',
+      name: '5컷 화보',
+      slots: 5,
+      w: 1200, h: 1320,
+      defaultFilter: 'editorial',
+      bg: '#f8f8f5',
+      thumbHtml: `<div style="width:100%;height:100%;background:#f8f8f5;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:2px;"><div style="background:#555"></div><div style="background:#777"></div><div style="background:#444"></div><div style="background:#666"></div><div style="background:#888"></div><div style="display:flex;align-items:flex-end;justify-content:flex-end;font-size:8px;color:#111;font-weight:800;">GG</div></div>`
+    },
+    {
+      id: 'magazine',
+      name: '6컷 레드',
+      slots: 6,
+      w: 1200, h: 1620,
+      defaultFilter: 'magazine',
+      bg: '#b91c1c',
+      thumbHtml: `<div style="width:100%;height:100%;background:#b91c1c;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:2px;"><div style="background:#222"></div><div style="background:#444"></div><div style="background:#333"></div><div style="background:#555"></div><div style="background:#222"></div><div style="background:#333"></div></div>`
+    },
+    {
+      id: 'curtain',
+      name: '4컷 무드',
+      slots: 4,
+      w: 1200, h: 1540,
+      defaultFilter: 'bwsepia',
+      bg: '#d9dde0',
+      thumbHtml: `<div style="width:100%;height:100%;background:#d9dde0;padding:4px;display:grid;grid-template-columns:1fr 1fr;gap:3px;"><div style="background:#2e2e2e"></div><div style="background:#4c4c4c"></div><div style="background:#3a3a3a"></div><div style="background:#222222"></div></div>`
+    }
+  ];
+
+  // State persisted in localStorage per key (not one giant object)
+  const LS = {
+    tpl: 'ggbooth_tpl',
+    ggPos: 'ggbooth_ggpos',
+    ggColor: 'ggbooth_ggcolor',
+    filter: 'ggbooth_filter',
+    noise: 'ggbooth_noise',
+    snow: 'ggbooth_snow',
+    caption: 'ggbooth_caption',
+    paper: 'ggbooth_paper',
+    pattern: 'ggbooth_pattern'
+  };
+
+  function readLS(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v !== null ? v : fallback;
+    } catch { return fallback; }
+  }
+  function saveLS(key, val) {
+    try { localStorage.setItem(key, String(val)); } catch {}
+  }
+
+  const state = {
+    tpl: (readLS(LS.tpl, 'bwstrip') === 'reddream' ? 'bwstrip' : readLS(LS.tpl, 'bwstrip')),
+    ggPos: (readLS(LS.ggPos, 'corner') === 'stamp' ? 'corner' : readLS(LS.ggPos, 'corner')),
+    ggColor: readLS(LS.ggColor, 'auto'),
+    filter: readLS(LS.filter, 'auto'),
+    noise: Number(readLS(LS.noise, '22')),
+    snow: readLS(LS.snow, '0') === '1',
+    caption: readLS(LS.caption, ''),
+    paper: readLS(LS.paper, '#f4f0e8'),
+    pattern: (['plaid', 'pinstripe', 'stripe', 'velvet', 'dots'].includes(readLS(LS.pattern, 'plain')) ? 'plain' : readLS(LS.pattern, 'plain')),
+    bgImage: null, // custom uploaded background Image object
+    bgZoom: 1,
+    bgOffset: { x: 0.5, y: 0.5 },
+    photos: [], // array of Image objects (or null)
+    offsets: [], // per-slot pan {x: 0..1, y: 0..1}
+    zooms: [], // per-slot zoom (1..3)
+    targetSlot: 0,
+    slotRects: [] // clickable hitboxes on canvas in canvas coords
+  };
+
+  let dragState = null;
+
+  // Helper: load local asset images with crossOrigin='anonymous' first (prevents canvas taint on WKWebView/WebView),
+  // falling back automatically to standard load if the runtime scheme rejects CORS headers.
+  function loadAssetImg(img, src, onReady) {
+    let fellBack = false;
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { if (onReady) onReady(img); };
+    img.onerror = () => {
+      if (fellBack) return;
+      fellBack = true;
+      img.removeAttribute('crossorigin');
+      img.crossOrigin = null;
+      img.src = src;
+    };
+    img.src = src;
+  }
+
+  // Preload transparent GG logos
+  const logos = { black: new Image(), white: new Image(), red: new Image() };
+  let logosLoaded = 0;
+  function onLogoLoad() {
+    logosLoaded++;
+    if (logosLoaded >= 3) render();
+  }
+  loadAssetImg(logos.black, 'gg-black.png', onLogoLoad);
+  loadAssetImg(logos.white, 'gg-white.png', onLogoLoad);
+  loadAssetImg(logos.red, 'gg-red.png', onLogoLoad);
+
+  const canvas = document.getElementById('boothCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Build crisp deterministic editorial sample cards so first view looks great
+  function makeSampleCanvas(idx) {
+    const c = document.createElement('canvas');
+    c.width = 720; c.height = 900;
+    const g = c.getContext('2d');
+    const palettes = [
+      ['#2b2d30', '#5a4e46', '#e9d8c6', 'FRAME 01'],
+      ['#6b1d20', '#b53a32', '#f7dfd0', 'FRAME 02'],
+      ['#232325', '#4c4c52', '#e4e0d8', 'FRAME 03'],
+      ['#36404a', '#7c8b99', '#eef1f4', 'FRAME 04'],
+      ['#3f2b22', '#8f6049', '#f5e6d8', 'FRAME 05'],
+      ['#1b1f22', '#445058', '#d9e3e8', 'FRAME 06']
+    ];
+    const [a, b, hi, label] = palettes[idx % palettes.length];
+    const grad = g.createLinearGradient(0, 0, 720, 900);
+    grad.addColorStop(0, a);
+    grad.addColorStop(0.55, b);
+    grad.addColorStop(1, '#121212');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 720, 900);
+
+    // Soft studio silhouette hint
+    g.save();
+    g.globalAlpha = 0.22;
+    g.fillStyle = hi;
+    g.beginPath();
+    g.arc(360, 330 + (idx % 2) * 20, 128, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(360, 710, 220, 260, 0, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+
+    // Soft vignette spotlight
+    const rad = g.createRadialGradient(360, 360, 40, 360, 420, 520);
+    rad.addColorStop(0, 'rgba(255,255,255,0.16)');
+    rad.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.fillStyle = rad;
+    g.fillRect(0, 0, 720, 900);
+
+    g.fillStyle = 'rgba(255,255,255,0.72)';
+    g.font = '600 28px "JetBrains Mono", monospace';
+    g.textAlign = 'center';
+    g.fillText(label, 360, 810);
+    g.font = '500 22px "Pretendard", sans-serif';
+    g.fillStyle = 'rgba(255,255,255,0.52)';
+    g.fillText('탭해서 사진 넣기', 360, 848);
+    return c;
+  }
+
+  const SAMPLE_COUNT = 22;
+  const fallbackSamples = Array.from({ length: 6 }, (_, i) => makeSampleCanvas(i));
+  const loadedSamples = [];
+  let sampleOrder = Array.from({ length: SAMPLE_COUNT }, (_, i) => i);
+
+  function shuffleSampleOrder() {
+    const prevFirst = sampleOrder[0];
+    const arr = Array.from({ length: SAMPLE_COUNT }, (_, i) => i);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    // Guarantee visible change on every shuffle/reset
+    if (arr.length > 1 && arr[0] === prevFirst) {
+      [arr[0], arr[1]] = [arr[1], arr[0]];
+    }
+    sampleOrder = arr;
+  }
+  shuffleSampleOrder();
+
+  let loadedCount = 0;
+  for (let i = 0; i < SAMPLE_COUNT; i++) {
+    const img = new Image();
+    const num = String(i + 1).padStart(2, '0');
+    loadAssetImg(img, `sample-${num}.webp`, (loaded) => {
+      loadedSamples[i] = loaded;
+      loadedCount++;
+      if (loadedCount === 1 || loadedCount === 6 || loadedCount === SAMPLE_COUNT) {
+        render();
+      }
+    });
+  }
+
+  function getSampleAt(idx) {
+    const mapped = sampleOrder[idx % sampleOrder.length];
+    const img = loadedSamples[mapped];
+    if (img && img.complete && img.naturalWidth > 0) return img;
+    // Fallback to any already-loaded sample before canvas placeholder
+    const anyLoaded = loadedSamples.find(im => im && im.complete && im.naturalWidth > 0);
+    return anyLoaded || fallbackSamples[idx % fallbackSamples.length];
+  }
+
+  function getTemplate() {
+    return TEMPLATES.find(t => t.id === state.tpl) || TEMPLATES[0];
+  }
+
+  function formatToday() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}.${m}.${day}`;
+  }
+
+  function activeFilter() {
+    return state.filter === 'auto' ? getTemplate().defaultFilter : state.filter;
+  }
+
+  function isDarkColor(hex) {
+    const c = hex.replace('#', '');
+    if (c.length !== 6) return false;
+    const r = parseInt(c.slice(0, 2), 16);
+    const g = parseInt(c.slice(2, 4), 16);
+    const b = parseInt(c.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 130;
+  }
+
+  function drawCoverPhoto(targetCtx, src, x, y, w, h, filterMode, opts = {}) {
+    if (!src) return;
+    targetCtx.save();
+    targetCtx.beginPath();
+    if (opts.round) {
+      targetCtx.roundRect(x, y, w, h, opts.round);
+    } else {
+      targetCtx.rect(x, y, w, h);
+    }
+    targetCtx.clip();
+
+    const sw = src.naturalWidth || src.width;
+    const sh = src.naturalHeight || src.height;
+    const sRatio = sw / sh;
+    const dRatio = w / h;
+    const z = Math.max(1, Math.min(3, Number(opts.zoom) || 1));
+    const ox = (opts.pan && typeof opts.pan.x === 'number') ? Math.max(0, Math.min(1, opts.pan.x)) : 0.5;
+    const oy = (opts.pan && typeof opts.pan.y === 'number') ? Math.max(0, Math.min(1, opts.pan.y)) : 0.14;
+    let cw = sw, ch = sh;
+    if (sRatio > dRatio) {
+      cw = sh * dRatio;
+    } else {
+      ch = sw / dRatio;
+    }
+    cw = cw / z;
+    ch = ch / z;
+    const sx = (sw - cw) * ox;
+    const sy = (sh - ch) * oy;
+
+    // Fast, memory-safe pixel-level film LUT with memoized cache (60fps instant drag/swap on iOS)
+    const rawW = Math.max(1, Math.round(w));
+    const rawH = Math.max(1, Math.round(h));
+    const lutScale = Math.min(1, 440 / Math.max(rawW, rawH));
+    const pw = Math.max(1, Math.round(rawW * lutScale));
+    const ph = Math.max(1, Math.round(rawH * lutScale));
+    let drewFiltered = false;
+    if (filterMode && filterMode !== 'none') {
+      try {
+        if (!window._ggLutCache) window._ggLutCache = new Map();
+        const cache = window._ggLutCache;
+        const srcKey = src.currentSrc || src.src || '';
+        // Use FULL srcKey (never slice(0,64) — long mini-app URLs share the same 64-char prefix & length!)
+        const key = `${srcKey}_${filterMode}_${pw}x${ph}_${Math.round(sx)}_${Math.round(sy)}_${Math.round(cw)}_${Math.round(ch)}`;
+        let tmp = cache.get(key);
+        if (!tmp) {
+          tmp = document.createElement('canvas');
+          tmp.width = pw;
+          tmp.height = ph;
+          const tg = tmp.getContext('2d');
+          tg.drawImage(src, sx, sy, cw, ch, 0, 0, pw, ph);
+          const imgData = tg.getImageData(0, 0, pw, ph);
+          const d = imgData.data;
+
+          for (let i = 0; i < d.length; i += 4) {
+            let r = d[i], g = d[i + 1], b = d[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+            if (filterMode === 'bw') {
+              // Crisp high-contrast Ilford HP5 darkroom silver-gelatin B&W
+              let v = (lum - 124) * 1.48 + 128;
+              r = v * 0.98; g = v * 0.99; b = v * 1.02;
+            } else if (filterMode === 'bwsepia') {
+              // Airy dusty silver monochrome (subtle cool-cream print)
+              let v = (lum - 128) * 1.12 + 136;
+              v = Math.max(12, Math.min(250, v));
+              r = v + 7; g = v + 3; b = v - 3;
+            } else if (filterMode === 'film') {
+              // Tasteful Editorial Fuji Pro 400H / Soft Kodak Portra: clean bright skin tones, subtle cool-slate lifted shadows, airy contrast
+              const sh = Math.max(0, (120 - lum) / 120);
+              const hi = Math.max(0, (lum - 140) / 115);
+              r = lum + (r - lum) * 0.92;
+              g = lum + (g - lum) * 0.94;
+              b = lum + (b - lum) * 0.95;
+              r = (r - 128) * 1.06 + 132 + hi * 9 - sh * 2;
+              g = (g - 128) * 1.06 + 132 + hi * 5 + sh * 3;
+              b = (b - 128) * 1.04 + 133 - hi * 3 + sh * 10;
+            } else if (filterMode === 'editorial') {
+              // Cool crisp magazine flash
+              r = lum + (r - lum) * 0.78;
+              g = lum + (g - lum) * 0.82;
+              b = lum + (b - lum) * 0.88;
+              r = (r - 128) * 1.14 + 132;
+              g = (g - 128) * 1.14 + 135;
+              b = (b - 128) * 1.12 + 140;
+            } else if (filterMode === 'magazine') {
+              // Punchy warm fashion editorial contrast
+              r = lum + (r - lum) * 1.22;
+              g = lum + (g - lum) * 1.10;
+              b = lum + (b - lum) * 0.96;
+              r = (r - 128) * 1.26 + 132;
+              g = (g - 128) * 1.22 + 127;
+              b = (b - 128) * 1.18 + 123;
+            } else if (filterMode === 'redglow') {
+              // Exact IMG_5750 film grade: clean warm ivory highlights, natural peach skin, lifted soft espresso-brown shadows (NO muddy pink cast)
+              const sh = Math.max(0, (118 - lum) / 118);
+              const hi = Math.max(0, (lum - 132) / 123);
+              r = r * 0.96 + 10 + hi * 14 + sh * 14;
+              g = g * 0.94 + 6 + hi * 10 + sh * 2;
+              b = b * 0.92 + 4 + hi * 4;
+            } else if (filterMode === 'tape') {
+              // Subtle editorial warm-red film mood: whisper-soft rosy-burgundy shadows, clean skin highlights
+              const sh = Math.max(0, (130 - lum) / 130);
+              const hi = Math.max(0, (lum - 140) / 115);
+              r = lum + (r - lum) * 0.90;
+              g = lum + (g - lum) * 0.85;
+              b = lum + (b - lum) * 0.84;
+              r = r * 0.98 + 8 + sh * 10 + hi * 5;
+              g = g * 0.95 + 3 - sh * 2 + hi * 2;
+              b = b * 0.95 + 4 + sh * 2;
+            }
+
+            d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+            d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+            d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+          }
+          tg.putImageData(imgData, 0, 0);
+          if (cache.size > 28) cache.delete(cache.keys().next().value);
+          cache.set(key, tmp);
+        }
+        targetCtx.drawImage(tmp, x, y, w, h);
+        drewFiltered = true;
+      } catch (err) {
+        drewFiltered = false;
+      }
+    }
+    if (!drewFiltered) {
+      targetCtx.drawImage(src, sx, sy, cw, ch, x, y, w, h);
+      // Bulletproof GPU blend-mode fallback (works 100% even if getImageData fails on any sample/image in iOS WebView!)
+      if (filterMode === 'bw' || filterMode === 'bwsepia') {
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'saturation';
+        targetCtx.fillStyle = '#000000';
+        targetCtx.fillRect(x, y, w, h);
+        targetCtx.restore();
+        if (filterMode === 'bwsepia') {
+          targetCtx.save();
+          targetCtx.globalCompositeOperation = 'soft-light';
+          targetCtx.fillStyle = 'rgba(218, 206, 192, 0.32)';
+          targetCtx.fillRect(x, y, w, h);
+          targetCtx.restore();
+        }
+      } else if (filterMode === 'redglow') {
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'multiply';
+        targetCtx.fillStyle = 'rgba(212, 130, 140, 0.55)';
+        targetCtx.fillRect(x, y, w, h);
+        targetCtx.restore();
+      } else if (filterMode === 'tape') {
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'soft-light';
+        targetCtx.fillStyle = 'rgba(206, 146, 150, 0.24)';
+        targetCtx.fillRect(x, y, w, h);
+        targetCtx.restore();
+      }
+    }
+
+    // Distinct optical texture & vignette per filter
+    if (filterMode === 'editorial') {
+      const vig = targetCtx.createRadialGradient(x + w/2, y + h/2, w*0.28, x + w/2, y + h/2, Math.max(w,h)*0.75);
+      vig.addColorStop(0, 'rgba(255,255,255,0.03)');
+      vig.addColorStop(1, 'rgba(20,26,30,0.16)');
+      targetCtx.fillStyle = vig;
+      targetCtx.fillRect(x, y, w, h);
+    }
+
+    if (filterMode === 'magazine') {
+      const vig = targetCtx.createRadialGradient(x + w/2, y + h/2, w*0.22, x + w/2, y + h/2, Math.max(w,h)*0.72);
+      vig.addColorStop(0, 'rgba(255,246,232,0.06)');
+      vig.addColorStop(1, 'rgba(42,10,12,0.28)');
+      targetCtx.fillStyle = vig;
+      targetCtx.fillRect(x, y, w, h);
+    }
+
+    if (filterMode === 'film') {
+      const vig = targetCtx.createRadialGradient(x + w/2, y + h/2, w*0.26, x + w/2, y + h/2, Math.max(w,h)*0.76);
+      vig.addColorStop(0, 'rgba(255,252,245,0.04)');
+      vig.addColorStop(1, 'rgba(15,18,22,0.18)');
+      targetCtx.fillStyle = vig;
+      targetCtx.fillRect(x, y, w, h);
+    }
+
+    if (filterMode === 'bw' || filterMode === 'bwsepia') {
+      const vig = targetCtx.createRadialGradient(x + w/2, y + h/2, w*0.20, x + w/2, y + h/2, Math.max(w,h)*0.72);
+      vig.addColorStop(0, 'rgba(255,255,255,0.06)');
+      vig.addColorStop(1, filterMode === 'bwsepia' ? 'rgba(24,22,20,0.28)' : 'rgba(0,0,0,0.44)');
+      targetCtx.fillStyle = vig;
+      targetCtx.fillRect(x, y, w, h);
+    }
+
+    if (filterMode === 'redglow') {
+      // Soft creamy optical bloom (matches IMG_5750 warm soft flash print)
+      try {
+        const bloom = document.createElement('canvas');
+        bloom.width = 48;
+        bloom.height = Math.max(1, Math.round(48 * (h / Math.max(1, w))));
+        const bg = bloom.getContext('2d');
+        bg.drawImage(src, sx, sy, cw, ch, 0, 0, bloom.width, bloom.height);
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'screen';
+        targetCtx.globalAlpha = 0.20;
+        targetCtx.drawImage(bloom, x, y, w, h);
+        targetCtx.restore();
+      } catch (err) {}
+      // Warm cream-vintage edge glow + gentle espresso depth
+      const g = targetCtx.createRadialGradient(x + w/2, y + h/2, w*0.18, x + w/2, y + h/2, Math.max(w,h)*0.78);
+      g.addColorStop(0, 'rgba(255, 246, 232, 0.08)');
+      g.addColorStop(0.65, 'rgba(182, 118, 96, 0.06)');
+      g.addColorStop(1, 'rgba(72, 24, 18, 0.26)');
+      targetCtx.fillStyle = g;
+      targetCtx.fillRect(x, y, w, h);
+    }
+
+    if (filterMode === 'tape') {
+      // Subtle editorial rosy-red edge vignette
+      const tvig = targetCtx.createRadialGradient(x + w/2, y + h/2, w*0.32, x + w/2, y + h/2, Math.max(w,h)*0.78);
+      tvig.addColorStop(0, 'rgba(255, 232, 232, 0.04)');
+      tvig.addColorStop(1, 'rgba(46, 16, 20, 0.14)');
+      targetCtx.fillStyle = tvig;
+      targetCtx.fillRect(x, y, w, h);
+    }
+
+    // Fine analog grain is applied cleanly as an organic pixel texture pass in drawGrainAndSnow()
+
+    targetCtx.restore();
+  }
+
+  function drawFisheyePhoto(targetCtx, src, cx, cy, radius, filterMode, pan, zoom) {
+    // True 8mm spherical bulging fisheye with lateral RGB chromatic aberration & glass highlight
+    const size = Math.ceil(radius * 2);
+    const off = document.createElement('canvas');
+    off.width = size;
+    off.height = size;
+    const og = off.getContext('2d');
+
+    drawCoverPhoto(og, src, 0, 0, size, size, filterMode, { pan, zoom });
+
+    const warped = document.createElement('canvas');
+    warped.width = size;
+    warped.height = size;
+    const wg = warped.getContext('2d');
+    const srcImg = og.getImageData(0, 0, size, size);
+    const dstImg = wg.createImageData(size, size);
+    const sd = srcImg.data;
+    const dd = dstImg.data;
+    const half = size / 2;
+
+    const sampleChannel = (nx, ny, rScale, ch) => {
+      const rx = nx * rScale;
+      const ry = ny * rScale;
+      const sx = Math.min(size - 1, Math.max(0, Math.round(half + rx * half)));
+      const sy = Math.min(size - 1, Math.max(0, Math.round(half + ry * half)));
+      return sd[(sy * size + sx) * 4 + ch];
+    };
+
+    for (let y = 0; y < size; y++) {
+      const ny = (y - half) / half;
+      for (let x = 0; x < size; x++) {
+        const nx = (x - half) / half;
+        const r2 = nx * nx + ny * ny;
+        if (r2 > 1.0) continue;
+        const r = Math.sqrt(r2);
+        // Real spherical bulging lens curve: magnified center + compressed curved outer rim
+        // rSrc = (0.38 * r) + (0.62 * r^2.6) wraps edges smoothly like an 8mm dome lens
+        const rSrc = r === 0 ? 0 : (0.38 * r + 0.62 * Math.pow(r, 2.6));
+        const baseScale = r === 0 ? 0 : (rSrc / r);
+        const ca = 0.022 * r2; // subtle authentic RGB fringe near outer glass rim
+        const di = (y * size + x) * 4;
+        dd[di]     = sampleChannel(nx, ny, baseScale * (1 + ca), 0); // R
+        dd[di + 1] = sampleChannel(nx, ny, baseScale, 1);            // G
+        dd[di + 2] = sampleChannel(nx, ny, baseScale * (1 - ca), 2); // B
+        dd[di + 3] = 255;
+      }
+    }
+    wg.putImageData(dstImg, 0, 0);
+
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+    targetCtx.clip();
+    targetCtx.drawImage(warped, cx - radius, cy - radius);
+
+    // Subtle glossy glass dome reflection arc (top-left)
+    const sheen = targetCtx.createRadialGradient(
+      cx - radius * 0.34, cy - radius * 0.38, radius * 0.05,
+      cx - radius * 0.25, cy - radius * 0.28, radius * 0.72
+    );
+    sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0.04)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    targetCtx.fillStyle = sheen;
+    targetCtx.fillRect(cx - radius, cy - radius, size, size);
+
+    // Deep optical bezel glass rim vignette
+    const vig = targetCtx.createRadialGradient(cx, cy, radius * 0.56, cx, cy, radius);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.78, 'rgba(0,0,0,0.22)');
+    vig.addColorStop(0.94, 'rgba(0,0,0,0.68)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.92)');
+    targetCtx.fillStyle = vig;
+    targetCtx.fillRect(cx - radius, cy - radius, size, size);
+    targetCtx.restore();
+  }
+
+  function drawPaperPattern(w, h, darkBg) {
+    // Draw custom uploaded background photo first if present (cover-fit + zoom + pan)
+    if (state.bgImage && state.bgImage.naturalWidth) {
+      const img = state.bgImage;
+      const sw = img.naturalWidth, sh = img.naturalHeight;
+      const sRatio = sw / sh, dRatio = w / h;
+      const z = Math.max(1, Math.min(3, Number(state.bgZoom) || 1));
+      const ox = state.bgOffset ? Math.max(0, Math.min(1, state.bgOffset.x)) : 0.5;
+      const oy = state.bgOffset ? Math.max(0, Math.min(1, state.bgOffset.y)) : 0.5;
+      let cw = sw, ch = sh;
+      if (sRatio > dRatio) {
+        cw = sh * dRatio;
+      } else {
+        ch = sw / dRatio;
+      }
+      cw = cw / z;
+      ch = ch / z;
+      const sx = (sw - cw) * ox;
+      const sy = (sh - ch) * oy;
+      ctx.save();
+      ctx.drawImage(img, sx, sy, cw, ch, 0, 0, w, h);
+      ctx.restore();
+    }
+    if (state.pattern === 'plain') return;
+    ctx.save();
+    ctx.strokeStyle = darkBg ? 'rgba(255,255,255,0.08)' : 'rgba(20,20,20,0.07)';
+    ctx.fillStyle = darkBg ? 'rgba(255,255,255,0.12)' : 'rgba(20,20,20,0.09)';
+    if (state.pattern === 'grid') {
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 36) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 36) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawStar(cx, cy, spikes, outerR, innerR, rot, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / spikes - Math.PI / 2;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Authentic organic 1px film-grain texture tile (cached once, zero lag)
+  const grainTile = document.createElement('canvas');
+  grainTile.width = 256;
+  grainTile.height = 256;
+  (function buildGrainTile() {
+    const gctx = grainTile.getContext('2d');
+    const imgData = gctx.createImageData(256, 256);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      // Box-Muller-like approximation for natural analog luminance distribution
+      const r = (Math.random() + Math.random() + Math.random()) / 3;
+      const v = Math.max(0, Math.min(255, Math.round(128 + (r - 0.5) * 240)));
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    gctx.putImageData(imgData, 0, 0);
+  })();
+
+  function drawGrainAndSnow(w, h) {
+    if (state.noise > 0) {
+      const intensity = state.noise / 100; // 0..1
+      ctx.save();
+      const pat = ctx.createPattern(grainTile, 'repeat');
+      if (pat) {
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.globalAlpha = Math.min(0.62, intensity * 0.62);
+        ctx.fillStyle = pat;
+        ctx.fillRect(0, 0, w, h);
+
+        // Second subtle soft-light pass at high intensity for gritty high-ISO film feel
+        if (intensity > 0.35) {
+          ctx.globalCompositeOperation = 'soft-light';
+          ctx.globalAlpha = Math.min(0.45, (intensity - 0.35) * 0.68);
+          ctx.fillRect(0, 0, w, h);
+        }
+      }
+      ctx.restore();
+    }
+
+    if (state.snow) {
+      ctx.save();
+      const flakes = 95;
+      for (let i = 0; i < flakes; i++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        const r = 2 + Math.random() * 6.5;
+        const a = 0.25 + Math.random() * 0.58;
+        ctx.fillStyle = `rgba(255,255,255,${a})`;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  const logoTintCache = new Map();
+  function getLogoDrawable(defaultTone) {
+    const pick = state.ggColor === 'auto' ? defaultTone : state.ggColor;
+    if (pick === 'black') return logos.black;
+    if (pick === 'white') return logos.white;
+    if (pick === 'red') return logos.red;
+    if (typeof pick === 'string' && pick.startsWith('#')) {
+      const base = logos.white && logos.white.naturalWidth ? logos.white : logos.black;
+      if (!base || !base.naturalWidth) return base;
+      const key = pick.toLowerCase();
+      if (logoTintCache.has(key)) return logoTintCache.get(key);
+      const off = document.createElement('canvas');
+      off.width = base.naturalWidth;
+      off.height = base.naturalHeight;
+      const octx = off.getContext('2d');
+      octx.drawImage(base, 0, 0);
+      octx.globalCompositeOperation = 'source-in';
+      octx.fillStyle = pick;
+      octx.fillRect(0, 0, off.width, off.height);
+      logoTintCache.set(key, off);
+      return off;
+    }
+    return logos.black;
+  }
+
+  function drawGGLogo(x, y, maxW, maxH, defaultTone, options = {}) {
+    if (state.ggPos === 'off' && !options.force) return;
+    const img = getLogoDrawable(defaultTone);
+    const iw = img && (img.naturalWidth || img.width);
+    const ih = img && (img.naturalHeight || img.height);
+    if (!img || !iw || !ih) return;
+    const ratio = iw / ih;
+    let dw = maxW, dh = maxW / ratio;
+    if (dh > maxH) {
+      dh = maxH;
+      dw = maxH * ratio;
+    }
+    ctx.save();
+    if (options.alpha !== undefined) ctx.globalAlpha = options.alpha;
+    ctx.drawImage(img, x - dw / 2, y - dh / 2, dw, dh);
+    ctx.restore();
+  }
+
+  function drawOptionalGGOverlay(w, h, defaultTone) {
+    if (state.ggPos === 'off') return;
+    if (state.ggPos === 'top') {
+      drawGGLogo(w / 2, Math.max(46, h * 0.045), Math.min(130, w * 0.14), 56, defaultTone);
+    } else if (state.ggPos === 'corner') {
+      drawGGLogo(w - 110, h - 66, 126, 62, defaultTone);
+    }
+  }
+
+  function getSlotSource(idx) {
+    return state.photos[idx] || getSampleAt(idx);
+  }
+
+  function render() {
+    const tpl = getTemplate();
+    const W = tpl.w, H = tpl.h;
+    if (canvas.width !== W || canvas.height !== H) {
+      canvas.width = W;
+      canvas.height = H;
+    }
+    const fm = activeFilter();
+    const cap = state.caption.trim();
+    state.slotRects = [];
+
+    // 1. EDITORIAL 5-CUT (honors state.paper with auto light/dark ink)
+    if (tpl.id === 'editorial') {
+      const dark = isDarkColor(state.paper);
+      const ink = dark ? '#f4f0e8' : '#141414';
+      const subInk = dark ? 'rgba(244,240,232,0.72)' : '#555';
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+      const pad = 42;
+      const gap = 14;
+      const cw = (W - pad * 2 - gap) / 2;
+      const ch = (H - pad * 2 - gap * 2) / 3;
+      const boxes = [
+        [pad, pad, cw, ch],
+        [pad + cw + gap, pad, cw, ch],
+        [pad, pad + ch + gap, cw, ch],
+        [pad + cw + gap, pad + ch + gap, cw, ch],
+        [pad, pad + (ch + gap) * 2, cw, ch]
+      ];
+      const names = ['Frame. 01', 'Frame. 02', 'Frame. 03', 'Frame. 04', 'Frame. 05'];
+      boxes.forEach(([x, y, bw, bh], i) => {
+        drawCoverPhoto(ctx, getSlotSource(i), x, y, bw, bh, fm, { pan: state.offsets[i], zoom: state.zooms[i] });
+        ctx.strokeStyle = dark ? 'rgba(255,255,255,0.16)' : 'rgba(20,20,20,0.08)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, bw, bh);
+        // Handwritten corner autograph
+        ctx.fillStyle = '#191919';
+        ctx.font = 'italic 600 28px "Nanum Pen", "Gaegu", cursive';
+        ctx.textAlign = i % 2 === 0 ? 'left' : 'right';
+        ctx.fillText(names[i], i % 2 === 0 ? x + 16 : x + bw - 16, y + 38);
+        state.slotRects.push({ i, x, y, w: bw, h: bh });
+      });
+      // 6th cell: index + bare GG logo (no circle)
+      const bx = pad + cw + gap, by = pad + (ch + gap) * 2;
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'left';
+      ctx.font = '800 32px "Pretendard", "Bodoni Moda", sans-serif';
+      ctx.fillText(cap || 'ITSAGOODGAME', bx + 20, by + 68);
+      ctx.font = '500 18px "JetBrains Mono", monospace';
+      ctx.fillStyle = subInk;
+      ['STUDIO EDITION', formatToday(), 'SEOUL · KR', '05 / 05 CUTS'].forEach((t, k) => {
+        ctx.fillText(t, bx + 20, by + 116 + k * 30);
+      });
+      // Bottom bare GG logo inside 6th box (no circle border)
+      if (state.ggPos !== 'off') {
+        drawGGLogo(bx + cw - 92, by + ch - 72, 134, 92, dark ? 'white' : 'black', { force: true });
+      }
+      if (state.ggPos === 'top') drawOptionalGGOverlay(W, H, dark ? 'white' : 'black');
+    }
+
+    // 2. RED MAGAZINE 6-CUT (honors state.paper with auto light/dark ink)
+    else if (tpl.id === 'magazine') {
+      const dark = isDarkColor(state.paper);
+      const subInk = dark ? 'rgba(255,235,220,0.92)' : 'rgba(24,20,20,0.88)';
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+      const padX = 56, padTop = 66, padBot = 92;
+      const gapX = 28, gapY = 48;
+      const cw = (W - padX * 2 - gapX) / 2;
+      const ch = (H - padTop - padBot - gapY * 2) / 3;
+      const subs = [
+        'Act 01 — bright glance, warm flash',
+        'Act 02 — hold still, say nothing',
+        'Act 03 — midnight red, sharp focus',
+        'Act 04 — film grain & loud laughter',
+        'Act 05 — keep the best one close',
+        'Act 06 — archived by GG booth'
+      ];
+      for (let i = 0; i < 6; i++) {
+        const col = i % 2, row = Math.floor(i / 2);
+        const x = padX + col * (cw + gapX);
+        const y = padTop + row * (ch + gapY);
+        drawCoverPhoto(ctx, getSlotSource(i), x, y, cw, ch, fm, { pan: state.offsets[i], zoom: state.zooms[i] });
+        ctx.fillStyle = subInk;
+        ctx.font = 'italic 500 17px "Hahmlet", "Bodoni Moda", serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(subs[i], x + cw / 2, y + ch + 26);
+        state.slotRects.push({ i, x, y, w: cw, h: ch });
+      }
+      if (cap) {
+        ctx.fillStyle = subInk;
+        ctx.font = '600 22px "Bodoni Moda", serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(cap, padX, H - 36);
+      }
+      if (state.ggPos !== 'off') {
+        drawGGLogo(W - padX - 58, H - 46, 108, 48, dark ? 'white' : 'black', { force: state.ggPos === 'corner' });
+      }
+      if (state.ggPos === 'top') drawOptionalGGOverlay(W, H, dark ? 'white' : 'black');
+    }
+
+    // 3. RED DREAM 4-CUT
+    else if (tpl.id === 'reddream') {
+      const dark = isDarkColor(state.paper);
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+      const padX = 56, padTop = 70, padBot = 156;
+      const gap = 22;
+      const cw = (W - padX * 2 - gap) / 2;
+      const ch = (H - padTop - padBot - gap) / 2;
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2, row = Math.floor(i / 2);
+        const x = padX + col * (cw + gap);
+        const y = padTop + row * (ch + gap);
+        drawCoverPhoto(ctx, getSlotSource(i), x, y, cw, ch, fm, { pan: state.offsets[i] });
+        state.slotRects.push({ i, x, y, w: cw, h: ch });
+      }
+      const ink = dark ? '#f4f0e8' : '#7f1d1d';
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'left';
+      ctx.font = '700 32px "Pretendard", "Bodoni Moda", sans-serif';
+      ctx.fillText(cap || 'ITSAGOODGAME', padX, H - 72);
+      ctx.font = '500 18px "JetBrains Mono", monospace';
+      ctx.globalAlpha = 0.72;
+      ctx.fillText(formatToday(), padX, H - 40);
+      ctx.globalAlpha = 1;
+      drawOptionalGGOverlay(W, H, dark ? 'white' : 'red');
+    }
+
+    // 4. CLASSIC B&W 4-SHOT STRIP
+    else if (tpl.id === 'bwstrip') {
+      const dark = isDarkColor(state.paper);
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+      const padX = 48, padTop = 58, padBot = 180;
+      const gap = 24;
+      const cw = W - padX * 2;
+      const ch = (H - padTop - padBot - gap * 3) / 4;
+      for (let i = 0; i < 4; i++) {
+        const y = padTop + i * (ch + gap);
+        drawCoverPhoto(ctx, getSlotSource(i), padX, y, cw, ch, fm, { pan: state.offsets[i], zoom: state.zooms[i] });
+        state.slotRects.push({ i, x: padX, y, w: cw, h: ch });
+      }
+      ctx.fillStyle = dark ? '#f4f0e8' : '#181818';
+      ctx.textAlign = 'center';
+      ctx.font = '600 26px "JetBrains Mono", monospace';
+      ctx.fillText(cap || formatToday(), W / 2, H - 118);
+      if (state.ggPos !== 'off') {
+        drawGGLogo(W / 2, H - 62, 118, 56, dark ? 'white' : 'black', { force: true });
+      }
+    }
+
+    // 5. MOODY B&W CURTAIN 4-CUT
+    else if (tpl.id === 'curtain') {
+      const dark = isDarkColor(state.paper);
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+      const padX = 62, padTop = 80, padBot = 160;
+      const gap = 26;
+      const cw = (W - padX * 2 - gap) / 2;
+      const ch = (H - padTop - padBot - gap) / 2;
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2, row = Math.floor(i / 2);
+        const x = padX + col * (cw + gap);
+        const y = padTop + row * (ch + gap);
+        drawCoverPhoto(ctx, getSlotSource(i), x, y, cw, ch, fm, { pan: state.offsets[i], zoom: state.zooms[i] });
+        state.slotRects.push({ i, x, y, w: cw, h: ch });
+      }
+      ctx.fillStyle = dark ? '#f4f0e8' : '#191919';
+      ctx.textAlign = 'center';
+      ctx.font = '500 24px "Bodoni Moda", serif';
+      ctx.fillText(cap || `ITSAGOODGAME · ${formatToday()}`, W / 2, H - 72);
+      drawOptionalGGOverlay(W, H, dark ? 'white' : 'black');
+    }
+
+    // 6. RED × STAR COLLAGE (exact 50/50 split like reference: left panel honors state.paper, right full-bleed vintage sepia photo with torn seam + scattered crimson stars)
+    else if (tpl.id === 'redstar') {
+      const dark = isDarkColor(state.paper);
+      const midX = Math.floor(W * 0.465);
+      // Left solid panel (honors selected paper color)
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, midX, H);
+      drawPaperPattern(midX, H, dark);
+
+      // Centered vintage 3-shot vertical film strip (tight cream edge, minimal top/bottom margin)
+      const stripW = Math.floor(midX * 0.46);
+      const sx = Math.floor((midX - stripW) / 2);
+      const sy = 56;
+      const stripH = H - 112;
+      ctx.fillStyle = '#ece6d6';
+      ctx.fillRect(sx - 4, sy - 4, stripW + 8, stripH + 8);
+      const sh = stripH / 3;
+      const starFilter = fm;
+      for (let i = 0; i < 3; i++) {
+        const y = sy + i * sh;
+        drawCoverPhoto(ctx, getSlotSource(i), sx, y, stripW, sh - 2, starFilter, { pan: state.offsets[i], zoom: state.zooms[i] });
+        state.slotRects.push({ i, x: sx, y, w: stripW, h: sh - 2 });
+      }
+      // Very thin vintage dark film-strip edge accent
+      ctx.strokeStyle = 'rgba(20,16,12,0.28)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(sx, sy, stripW, stripH);
+
+      // Right full-bleed hero photo (matching warm vintage sepia monochrome vibe)
+      const rx = midX, rw = W - midX;
+      drawCoverPhoto(ctx, getSlotSource(3), rx, 0, rw, H, starFilter, { pan: state.offsets[3], zoom: state.zooms[3] });
+      state.slotRects.push({ i: 3, x: rx, y: 0, w: rw, h: H });
+
+      // Subtle torn-paper vertical seam along left edge of right photo
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(rx, 0);
+      for (let y = 0; y <= H; y += 18) {
+        const jitter = ((Math.sin(y * 0.13) + Math.cos(y * 0.37)) * 4.5) + 4;
+        ctx.lineTo(rx + jitter, y);
+      }
+      ctx.lineTo(rx - 2, H);
+      ctx.lineTo(rx - 2, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#e7dfd0';
+      ctx.fill();
+      ctx.restore();
+
+      // Scattered dark-crimson 5-point stars matching reference density & placement
+      const stars = [
+        [rx + rw * 0.36, H * 0.06, 46, 0.02],
+        [rx + rw * 0.18, H * 0.16, 40, -0.08],
+        [rx + rw * 0.65, H * 0.22, 42, 0.05],
+        [rx + rw * 0.81, H * 0.13, 44, -0.04],
+        [rx + rw * 0.89, H * 0.16, 40, 0.12],
+        [rx + rw * 0.41, H * 0.28, 42, 0.03],
+        [rx + rw * 0.31, H * 0.32, 36, -0.1],
+        [rx + rw * 0.99, H * 0.32, 42, 0.08],
+        [rx + rw * 0.83, H * 0.38, 42, -0.05],
+        [rx + rw * 0.04, H * 0.39, 40, 0.04],
+        [rx + rw * 0.08, H * 0.61, 44, -0.06],
+        [rx + rw * 0.66, H * 0.63, 44, 0.02],
+        [rx + rw * 0.94, H * 0.72, 44, -0.08],
+        [rx + rw * 0.28, H * 0.72, 34, 0.07],
+        [rx + rw * 0.56, H * 0.80, 40, -0.04],
+        [rx + rw * 0.56, H * 0.85, 36, 0.06],
+        [rx + rw * 0.83, H * 0.84, 42, 0.01],
+        [rx + rw * 0.18, H * 0.94, 40, -0.05],
+        [rx + rw * 0.76, H * 0.96, 40, 0.04]
+      ];
+      stars.forEach(([cx, cy, r, rot]) => drawStar(cx, cy, 5, r, r * 0.39, rot, '#7d0404'));
+      drawOptionalGGOverlay(W, H, 'white');
+    }
+
+    // 7. FISHEYE PEEPHOLE CIRCLE (honors state.paper with auto light/dark corner micro-type)
+    else if (tpl.id === 'fisheye') {
+      const dark = isDarkColor(state.paper);
+      const ink = dark ? 'rgba(244,240,232,0.88)' : 'rgba(20,20,20,0.86)';
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+      // Outer lens bezel ring
+      const cx = W / 2, cy = H / 2 - 12, radius = 490;
+      const bezel = ctx.createRadialGradient(cx, cy, radius, cx, cy, radius + 54);
+      bezel.addColorStop(0, '#1e1e1e');
+      bezel.addColorStop(0.5, '#0b0b0b');
+      bezel.addColorStop(1, dark ? '#090909' : '#262626');
+      ctx.fillStyle = bezel;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 54, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawFisheyePhoto(ctx, getSlotSource(0), cx, cy, radius, fm, state.offsets[0], state.zooms[0]);
+      state.slotRects.push({ i: 0, x: cx - radius, y: cy - radius, w: radius * 2, h: radius * 2 });
+
+      // Editorial micro-type in all 4 corners (always crisp & legible from first load)
+      ctx.fillStyle = ink;
+      ctx.font = '700 24px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('ART OF', 54, 76);
+      ctx.fillText(cap || 'ITSAGOODGAME', 54, H - 56);
+      ctx.textAlign = 'center';
+      ctx.fillText('ARCHIVING', W / 2, 76);
+      ctx.textAlign = 'right';
+      ctx.fillText(formatToday(), W - 54, 76);
+      ctx.fillText('GG STUDIO', W - 54, H - 56);
+
+      if (state.ggPos !== 'off') {
+        drawGGLogo(W / 2, H - 84, 124, 54, dark ? 'white' : 'black', { force: state.ggPos !== 'off', alpha: 0.94 });
+      }
+    }
+
+    // 8. RETRO TAPE 4-CUT (paper color + pattern + snow + noise + custom caption)
+    else if (tpl.id === 'retro') {
+      const dark = isDarkColor(state.paper);
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+      const padX = 64, padTop = 92, padBot = 220;
+      const gap = 20;
+      const cw = (W - padX * 2 - gap) / 2;
+      const ch = (H - padTop - padBot - gap) / 2;
+      for (let i = 0; i < 4; i++) {
+        const col = i % 2, row = Math.floor(i / 2);
+        const x = padX + col * (cw + gap);
+        const y = padTop + row * (ch + gap);
+        drawCoverPhoto(ctx, getSlotSource(i), x, y, cw, ch, fm, { round: 8, pan: state.offsets[i], zoom: state.zooms[i] });
+        state.slotRects.push({ i, x, y, w: cw, h: ch });
+      }
+      const ink = dark ? '#f4f0e8' : '#1b1b1b';
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'center';
+      ctx.font = '700 32px "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(cap || 'ITSAGOODGAME', W / 2, H - 120);
+      ctx.font = '500 20px "JetBrains Mono", monospace';
+      ctx.globalAlpha = 0.72;
+      ctx.fillText(formatToday(), W / 2, H - 76);
+      ctx.globalAlpha = 1;
+      drawOptionalGGOverlay(W, H, dark ? 'white' : 'black');
+    }
+
+    // 9. SINGLE POSTER 1-CUT (petite hand-pasted ID photo print floating over full-bleed color/photo)
+    else if (tpl.id === 'single') {
+      const dark = isDarkColor(state.paper);
+      ctx.fillStyle = state.paper;
+      ctx.fillRect(0, 0, W, H);
+      drawPaperPattern(W, H, dark);
+
+      const pw = Math.floor(W * 0.37);
+      const ph = Math.floor(pw * 1.29); // classic Korean ID photo ratio (~3.5 x 4.5)
+      const cx = W / 2;
+      const cy = H / 2 - 10;
+      const px = Math.floor(cx - pw / 2);
+      const py = Math.floor(cy - ph / 2);
+
+      // Subtle hand-placed angle ("띡 붙인 증명사진" mood)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(-0.028);
+
+      // Soft contact shadow + crisp thin white ID photo print edge
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetX = 3;
+      ctx.shadowOffsetY = 9;
+      ctx.fillStyle = '#f6f5f0';
+      ctx.fillRect(-pw / 2 - 10, -ph / 2 - 10, pw + 20, ph + 20);
+      ctx.restore();
+
+      // Main photo print
+      drawCoverPhoto(ctx, getSlotSource(0), -pw / 2, -ph / 2, pw, ph, fm, { pan: state.offsets[0], zoom: state.zooms[0] });
+
+      // Crisp inner matte paper hairline
+      ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-pw / 2, -ph / 2, pw, ph);
+
+      // Matte masking tape strip (2x size) pinning the top edge
+      ctx.save();
+      ctx.translate(0, -ph / 2 - 12);
+      ctx.rotate(0.055);
+      ctx.fillStyle = dark ? 'rgba(242, 238, 228, 0.46)' : 'rgba(255, 252, 244, 0.70)';
+      ctx.shadowColor = 'rgba(0,0,0,0.13)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+      ctx.fillRect(-92, -30, 184, 60);
+      ctx.restore();
+
+      ctx.restore();
+
+      // Hitbox matching photo area
+      state.slotRects.push({ i: 0, x: px, y: py, w: pw, h: ph });
+
+      if (cap) {
+        ctx.fillStyle = dark ? '#f4f0e8' : '#191919';
+        ctx.textAlign = 'center';
+        ctx.font = '700 26px "Pretendard", sans-serif';
+        ctx.fillText(cap, W / 2, cy + ph / 2 + 86);
+      }
+      drawOptionalGGOverlay(W, H, dark ? 'white' : 'black');
+    }
+
+    drawGrainAndSnow(W, H);
+
+    // Highlight target slot during drag-to-swap
+    if (dragState && dragState.moved && dragState.hoverSlot !== null && dragState.hoverSlot !== dragState.slot) {
+      const hr = state.slotRects.find(r => r.i === dragState.hoverSlot);
+      if (hr) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillRect(hr.x, hr.y, hr.w, hr.h);
+        ctx.strokeStyle = '#ff3b30';
+        ctx.lineWidth = 8;
+        ctx.setLineDash([18, 12]);
+        ctx.strokeRect(hr.x + 4, hr.y + 4, hr.w - 8, hr.h - 8);
+        ctx.restore();
+      }
+    }
+    updateDownloadLink();
+  }
+
+  let lastBlobUrl = null;
+  let lastExportName = 'itsagoodgame.png';
+
+  function updateDownloadLink() {
+    // Keep preview links generated lazily on save click via toBlob (fast & iPhone-safe)
+  }
+
+  function triggerBlobDownload(url, filename) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => a.remove(), 400);
+  }
+
+  function exportCurrentFrame({ openShareSheet = false } = {}) {
+    render();
+    const tpl = getTemplate();
+    const filename = `itsagoodgame-${tpl.id}-${formatToday().replace(/\./g, '')}.png`;
+    lastExportName = filename;
+
+    let dataUrl = '';
+    try {
+      // Synchronous PNG data URL preserves user tap gesture on both iPhone & Galaxy
+      dataUrl = canvas.toDataURL('image/png');
+    } catch (err) {
+      // Fallback 1: JPEG export (lighter memory footprint on older mobile WebViews)
+      try {
+        dataUrl = canvas.toDataURL('image/jpeg', 0.94);
+      } catch (err2) {
+        // Fallback 2: slightly scaled copy
+        try {
+          const tmp = document.createElement('canvas');
+          const scale = 0.85;
+          tmp.width = Math.round(canvas.width * scale);
+          tmp.height = Math.round(canvas.height * scale);
+          const tctx = tmp.getContext('2d');
+          tctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+          dataUrl = tmp.toDataURL('image/png');
+        } catch (err3) {
+          const code = (err && err.name) ? err.name : ((err3 && err3.name) ? err3.name : 'Error');
+          const msg = (err3 && err3.message) ? err3.message : ((err && err.message) ? err.message : '변환 오류');
+          showToast(`저장 실패(${code}): ${msg}`);
+          return;
+        }
+      }
+    }
+
+    if (openShareSheet) {
+      triggerBlobDownload(dataUrl, filename);
+      return;
+    }
+
+    const modalImg = document.getElementById('modalImg');
+    modalImg.src = dataUrl;
+    const modalDl = document.getElementById('modalDownload');
+    modalDl.href = dataUrl;
+    modalDl.download = filename;
+    document.getElementById('previewModal').classList.add('show');
+    showToast(`${tpl.name} 저장 준비 완료!`);
+  }
+
+  function renderSlotStrip() {
+    const strip = document.getElementById('slotStrip');
+    const tpl = getTemplate();
+    if (state.targetSlot >= tpl.slots) state.targetSlot = 0;
+    document.getElementById('tplMeta').textContent = `${tpl.slots} cuts`;
+    if (typeof syncZoomUI === 'function') syncZoomUI();
+    if (!strip) return;
+    strip.innerHTML = '';
+    for (let i = 0; i < tpl.slots; i++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'slot-chip';
+      const photo = state.photos[i];
+      if (photo && photo.src) {
+        const img = document.createElement('img');
+        img.src = photo.src;
+        img.alt = `${i + 1}번 사진`;
+        btn.appendChild(img);
+      } else {
+        btn.textContent = `+${i + 1}`;
+      }
+      const badge = document.createElement('span');
+      badge.className = 'slot-num';
+      badge.textContent = String(i + 1);
+      btn.appendChild(badge);
+      btn.addEventListener('click', () => {
+        state.targetSlot = i;
+        document.getElementById('fileSingle').click();
+      });
+      strip.appendChild(btn);
+    }
+  }
+
+  function syncZoomUI() {
+    const slot = state.targetSlot || 0;
+    const z = Math.max(1, Math.min(3, Number(state.zooms[slot]) || 1));
+    const lbl = document.getElementById('photoZoomLabel');
+    const sld = document.getElementById('photoZoomSlider');
+    const val = document.getElementById('photoZoomVal');
+    if (lbl) lbl.textContent = `${slot + 1}번 사진 크기`;
+    if (sld) sld.value = String(Math.round(z * 100));
+    if (val) val.textContent = `${Math.round(z * 100)}%`;
+
+    const bgWrap = document.getElementById('bgAdjustWrap');
+    if (bgWrap) bgWrap.style.display = state.bgImage ? 'flex' : 'none';
+    const bz = Math.round(Math.max(1, Math.min(3, Number(state.bgZoom) || 1)) * 100);
+    const bx = Math.round((state.bgOffset ? state.bgOffset.x : 0.5) * 100);
+    const by = Math.round((state.bgOffset ? state.bgOffset.y : 0.5) * 100);
+    const bzs = document.getElementById('bgZoomSlider');
+    const bzv = document.getElementById('bgZoomVal');
+    const bxs = document.getElementById('bgPanXSlider');
+    const bxv = document.getElementById('bgPanXVal');
+    const bys = document.getElementById('bgPanYSlider');
+    const byv = document.getElementById('bgPanYVal');
+    if (bzs) bzs.value = String(bz);
+    if (bzv) bzv.textContent = `${bz}%`;
+    if (bxs) bxs.value = String(bx);
+    if (bxv) bxv.textContent = `${bx}%`;
+    if (bys) bys.value = String(by);
+    if (byv) byv.textContent = `${by}%`;
+  }
+
+  function renderTplStrip() {
+    const strip = document.getElementById('tplStrip');
+    strip.innerHTML = '';
+    TEMPLATES.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tpl-btn' + (state.tpl === t.id ? ' active' : '');
+      btn.innerHTML = `<div class="tpl-thumb">${t.thumbHtml}</div><div class="tpl-label">${t.name}</div>`;
+      btn.addEventListener('click', () => {
+        state.tpl = t.id;
+        shuffleSampleOrder();
+        state.filter = 'auto';
+        saveLS(LS.tpl, t.id);
+        saveLS(LS.filter, 'auto');
+        renderTplStrip();
+        renderSlotStrip();
+        syncControlsUI();
+        render();
+      });
+      strip.appendChild(btn);
+    });
+  }
+
+  function syncControlsUI() {
+    document.querySelectorAll('#ggPosRow .seg').forEach(b => b.classList.toggle('active', b.dataset.val === state.ggPos));
+    const ggPresetVals = ['#ffffff', '#8b1420', '#14422b', '#0a0a0a'];
+    document.querySelectorAll('#ggColorRow .seg, #ggColorRow .swatch[data-val]').forEach(b => {
+      b.classList.toggle('active', b.dataset.val === state.ggColor);
+    });
+    const isCustomGG = state.ggColor !== 'auto' && state.ggColor.startsWith('#') && !ggPresetVals.includes(state.ggColor.toLowerCase());
+    const ggLabel = document.getElementById('ggColorCustomLabel');
+    ggLabel.classList.toggle('active', isCustomGG);
+    if (isCustomGG) {
+      ggLabel.style.background = state.ggColor;
+      document.getElementById('ggColorCustom').value = state.ggColor;
+    } else {
+      ggLabel.style.background = 'conic-gradient(#ff3b30,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)';
+    }
+
+    document.querySelectorAll('#filterRow .seg').forEach(b => b.classList.toggle('active', b.dataset.val === state.filter));
+    document.querySelectorAll('#patternRow .seg[data-val]').forEach(b => b.classList.toggle('active', !state.bgImage && b.dataset.val === state.pattern));
+    const curBgSrc = state.bgImage ? (state.bgImage.getAttribute && state.bgImage.getAttribute('src') || '') : '';
+    document.querySelectorAll('#patternRow .seg[data-bg]').forEach(b => b.classList.toggle('active', curBgSrc === b.dataset.bg));
+    const bgUploadBtn = document.getElementById('btnBgUpload');
+    if (bgUploadBtn) bgUploadBtn.classList.toggle('active', Boolean(state.bgImage) && curBgSrc !== 'bg-tree.webp' && curBgSrc !== 'bg-velvet.webp');
+    syncZoomUI();
+
+    const paperPresets = ['#ffffff', '#8b1420', '#14422b', '#0a0a0a'];
+    document.querySelectorAll('#paperSwatches .swatch[data-color]').forEach(b => {
+      b.classList.toggle('active', b.dataset.color === state.paper.toLowerCase());
+    });
+    const isCustomPaper = !paperPresets.includes(state.paper.toLowerCase());
+    const pLabel = document.getElementById('paperCustomLabel');
+    pLabel.classList.toggle('active', isCustomPaper);
+    if (isCustomPaper) {
+      pLabel.style.background = state.paper;
+      document.getElementById('paperCustom').value = state.paper;
+    } else {
+      pLabel.style.background = 'conic-gradient(#ff3b30,#ffcc00,#34c759,#007aff,#af52de,#ff3b30)';
+    }
+
+    document.getElementById('noiseSlider').value = String(state.noise);
+    document.getElementById('noiseVal').textContent = String(state.noise);
+    document.getElementById('snowToggle').classList.toggle('on', state.snow);
+    document.getElementById('snowToggle').textContent = state.snow ? '눈 ON' : '눈 내림';
+    document.getElementById('captionInput').value = state.caption;
+  }
+
+  let _rafId = null;
+  function scheduleRender() {
+    if (_rafId !== null) return;
+    _rafId = requestAnimationFrame(() => {
+      _rafId = null;
+      render();
+    });
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+  }
+
+  function loadFileToImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Canvas drag hint: tap=replace, drag within slot=pan, drag across slots=swap, pinch=zoom
+
+  // Two-finger pinch-to-zoom directly on canvas slot
+  let pinchState = null;
+  canvas.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 2) {
+      const t0 = e.touches[0], t1 = e.touches[1];
+      const midX = (t0.clientX + t1.clientX) / 2;
+      const midY = (t0.clientY + t1.clientY) / 2;
+      const { hit } = getCanvasHit({ clientX: midX, clientY: midY });
+      const slot = hit ? hit.i : (state.targetSlot || 0);
+      state.targetSlot = slot;
+      pinchState = {
+        slot,
+        startDist: Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY),
+        startZoom: Math.max(1, Math.min(3, Number(state.zooms[slot]) || 1))
+      };
+      dragState = null;
+      syncZoomUI();
+    }
+  }, { passive: true });
+  canvas.addEventListener('touchmove', (e) => {
+    if (pinchState && e.touches && e.touches.length === 2) {
+      e.preventDefault();
+      const t0 = e.touches[0], t1 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const scale = dist / Math.max(10, pinchState.startDist);
+      state.zooms[pinchState.slot] = Math.max(1, Math.min(3, pinchState.startZoom * scale));
+      syncZoomUI();
+      scheduleRender();
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchend', () => {
+    if (pinchState) pinchState = null;
+  }, { passive: true });
+
+  // Event bindings
+  document.getElementById('btnPickMulti').addEventListener('click', () => document.getElementById('fileMulti').click());
+  const _btnTopUpload = document.getElementById('btnTopUpload');
+  if (_btnTopUpload) _btnTopUpload.addEventListener('click', () => document.getElementById('fileMulti').click());
+
+  document.getElementById('fileMulti').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    const loaded = await Promise.all(files.slice(0, 6).map(loadFileToImage));
+    loaded.forEach((img, idx) => { state.photos[idx] = img; });
+    e.target.value = '';
+    renderSlotStrip();
+    render();
+    showToast(`${loaded.length}장 적용됐어요!`);
+  });
+
+  document.getElementById('fileSingle').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const img = await loadFileToImage(file);
+    state.photos[state.targetSlot] = img;
+    e.target.value = '';
+    renderSlotStrip();
+    render();
+    showToast(`${state.targetSlot + 1}번 칸 적용 완료!`);
+  });
+
+  // Pointer interactions on canvas:
+  // - Tap a slot: replace that slot's photo
+  // - Drag within a slot: pan/reposition photo crop
+  // - Drag across to another slot (left/right/up/down): SWAP the two photos freely!
+  canvas.style.touchAction = 'none';
+  canvas.style.cursor = 'grab';
+  document.addEventListener('selectstart', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') e.preventDefault();
+  });
+  function getCanvasHit(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const hit = state.slotRects.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    return { hit, rect };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    const { hit, rect } = getCanvasHit(e);
+    if (!hit) return;
+    state.targetSlot = hit.i;
+    syncZoomUI();
+    if (!state.offsets[hit.i]) state.offsets[hit.i] = { x: 0.5, y: 0.14 };
+    dragState = {
+      slot: hit.i,
+      hoverSlot: hit.i,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      moved: false,
+      rectW: hit.w * (rect.width / canvas.width),
+      rectH: hit.h * (rect.height / canvas.height)
+    };
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.lastX;
+    const dy = e.clientY - dragState.lastY;
+    const totalMove = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+    if (totalMove > 6) dragState.moved = true;
+    if (!dragState.moved) return;
+    e.preventDefault();
+    const { hit } = getCanvasHit(e);
+    dragState.hoverSlot = hit ? hit.i : null;
+    if (dragState.hoverSlot === dragState.slot) {
+      // Same slot: smooth crop pan
+      const pan = state.offsets[dragState.slot];
+      pan.x = Math.max(0, Math.min(1, pan.x - dx / Math.max(80, dragState.rectW * 0.85)));
+      pan.y = Math.max(0, Math.min(1, pan.y - dy / Math.max(80, dragState.rectH * 0.85)));
+    }
+    dragState.lastX = e.clientX;
+    dragState.lastY = e.clientY;
+    scheduleRender();
+  });
+  function endDrag() {
+    if (!dragState) return;
+    const { moved, slot, hoverSlot } = dragState;
+    dragState = null;
+    canvas.style.cursor = 'grab';
+    if (!moved) {
+      state.targetSlot = slot;
+      document.getElementById('fileSingle').click();
+      return;
+    }
+    if (hoverSlot !== null && hoverSlot !== slot) {
+      // Materialize actual visible source (including default sample lookbook photos!) so ANY two slots swap visibly!
+      const tmpPhoto = getSlotSource(slot);
+      const otherPhoto = getSlotSource(hoverSlot);
+      const tmpOffset = state.offsets[slot] || { x: 0.5, y: 0.14 };
+      const tmpZoom = state.zooms[slot] || 1;
+      state.photos[slot] = otherPhoto;
+      state.offsets[slot] = state.offsets[hoverSlot] || { x: 0.5, y: 0.14 };
+      state.zooms[slot] = state.zooms[hoverSlot] || 1;
+      state.photos[hoverSlot] = tmpPhoto;
+      state.offsets[hoverSlot] = tmpOffset;
+      state.zooms[hoverSlot] = tmpZoom;
+      state.targetSlot = hoverSlot;
+      renderSlotStrip();
+      showToast(`${slot + 1}번 ↔ ${hoverSlot + 1}번 위치 바꿨어요!`);
+    } else if (moved) {
+      // Moving a photo inside its slot while B&W is active shifts into the next film vibe!
+      const cur = activeFilter();
+      if (cur === 'bw' || cur === 'bwsepia') {
+        const FILTER_CYCLE = [
+          ['tape', '레드'],
+          ['none', '원본'],
+          ['bw', '흑백']
+        ];
+        const nextIdx = cur === 'bw' ? 0 : 1;
+        const [nextVal, nextLabel] = FILTER_CYCLE[nextIdx];
+        state.filter = nextVal;
+        saveLS(LS.filter, nextVal);
+        syncControlsUI();
+        showToast(`필터 전환: ${nextLabel}`);
+      }
+    }
+    render();
+  }
+  canvas.addEventListener('pointerup', endDrag);
+
+  // Horizontal swipe on preview stage margin OR empty canvas border switches frames left & right (infinite wrap)
+  let stageSwipeX = null;
+  let stageSwipeY = null;
+  const stageWrapEl = document.querySelector('.stage-wrap');
+  if (stageWrapEl) {
+    stageWrapEl.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) { stageSwipeX = null; return; }
+      const t = e.touches[0];
+      if (e.target === canvas) {
+        // Only intercept swipe when touching outside photo slots (frame border / background margin)
+        const { hit } = getCanvasHit({ clientX: t.clientX, clientY: t.clientY });
+        if (hit) { stageSwipeX = null; return; }
+      }
+      stageSwipeX = t.clientX;
+      stageSwipeY = t.clientY;
+    }, { passive: true });
+    stageWrapEl.addEventListener('touchend', (e) => {
+      if (stageSwipeX === null || !e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - stageSwipeX;
+      const dy = e.changedTouches[0].clientY - stageSwipeY;
+      stageSwipeX = null;
+      if (Math.abs(dx) < 38 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      const idx = TEMPLATES.findIndex(t => t.id === state.tpl);
+      if (idx < 0) return;
+      const nextIdx = dx < 0
+        ? (idx + 1) % TEMPLATES.length
+        : (idx - 1 + TEMPLATES.length) % TEMPLATES.length;
+      const nextTpl = TEMPLATES[nextIdx];
+      state.tpl = nextTpl.id;
+      saveLS(LS.tpl, state.tpl);
+      state.filter = 'auto';
+      saveLS(LS.filter, 'auto');
+      shuffleSampleOrder();
+      renderTplStrip();
+      renderSlotStrip();
+      syncControlsUI();
+      render();
+      const activeBtn = document.querySelector('#tplStrip .tpl-btn.active');
+      if (activeBtn && activeBtn.scrollIntoView) {
+        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      showToast(nextTpl.name);
+    }, { passive: true });
+  }
+  canvas.addEventListener('pointercancel', () => {
+    dragState = null;
+    canvas.style.cursor = 'grab';
+  });
+  canvas.addEventListener('dblclick', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const hit = state.slotRects.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    if (hit) {
+      state.offsets[hit.i] = { x: 0.5, y: 0.14 };
+      render();
+      showToast(`${hit.i + 1}번 칸 위치 초기화!`);
+    }
+  });
+
+  document.getElementById('btnSwapOrder').addEventListener('click', () => {
+    const tpl = getTemplate();
+    const filled = [];
+    for (let i = 0; i < tpl.slots; i++) filled.push(state.photos[i] || null);
+    for (let i = filled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [filled[i], filled[j]] = [filled[j], filled[i]];
+    }
+    filled.forEach((p, i) => { state.photos[i] = p; });
+    renderSlotStrip();
+    render();
+    showToast('순서를 섞었어요!');
+  });
+
+  document.getElementById('btnSample').addEventListener('click', () => {
+    state.photos = [];
+    shuffleSampleOrder();
+    renderSlotStrip();
+    render();
+    showToast('랜덤 룩북 샘플로 바꿨어요!');
+  });
+
+  document.getElementById('btnReset').addEventListener('click', () => {
+    state.photos = [];
+    state.offsets = Array.from({ length: 6 }, () => ({ x: 0.5, y: 0.5 }));
+    state.zooms = Array.from({ length: 6 }, () => 1);
+    state.caption = '';
+    saveLS(LS.caption, '');
+    shuffleSampleOrder();
+    syncControlsUI();
+    renderSlotStrip();
+    render();
+    showToast('랜덤 룩북으로 초기화했어요!');
+  });
+
+  document.getElementById('ggPosRow').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg'); if (!b) return;
+    state.ggPos = b.dataset.val; saveLS(LS.ggPos, state.ggPos); syncControlsUI(); render();
+  });
+  const RANDOM_COLORS = [
+    '#ffffff', '#f4f0e8', '#ebe3d5', '#0a0a0a', '#1c1c1e',
+    '#8b1420', '#a91d22', '#6b0f1a', '#14422b', '#1e4d3b',
+    '#1f3a52', '#3a4f63', '#c8a97e', '#e8c5c8', '#d7e3ee',
+    '#4a3228', '#5c4b51', '#d9d3c7'
+  ];
+  function pickRandomColor(current) {
+    const pool = RANDOM_COLORS.filter(c => c.toLowerCase() !== String(current || '').toLowerCase());
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  document.getElementById('ggColorRow').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg, .swatch[data-val]'); if (!b) return;
+    if (b.dataset.val === 'auto') {
+      state.ggColor = pickRandomColor(state.ggColor);
+      saveLS(LS.ggColor, state.ggColor);
+      syncControlsUI();
+      render();
+      scrollToPreview();
+      showToast('로고 색 랜덤 변경!');
+      return;
+    }
+    state.ggColor = b.dataset.val; saveLS(LS.ggColor, state.ggColor); syncControlsUI(); render();
+    scrollToPreview();
+  });
+  document.getElementById('ggColorCustom').addEventListener('input', (e) => {
+    state.ggColor = e.target.value; saveLS(LS.ggColor, state.ggColor); syncControlsUI(); render();
+  });
+  function scrollToPreview() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  document.getElementById('filterRow').addEventListener('click', (e) => {
+    const b = e.target.closest('.seg'); if (!b) return;
+    state.filter = b.dataset.val; saveLS(LS.filter, state.filter); syncControlsUI(); render();
+    scrollToPreview();
+  });
+  document.getElementById('patternRow').addEventListener('click', (e) => {
+    const bgBtn = e.target.closest('.seg[data-bg]');
+    if (bgBtn) {
+      const src = bgBtn.dataset.bg;
+      const im = new Image();
+      loadAssetImg(im, src, (loaded) => {
+        state.bgImage = loaded;
+        state.bgZoom = 1;
+        state.bgOffset = { x: 0.5, y: 0.5 };
+        syncControlsUI();
+        render();
+        scrollToPreview();
+      });
+      return;
+    }
+    const b = e.target.closest('.seg[data-val]'); if (!b) return;
+    if (b.dataset.val === 'plain') {
+      state.bgImage = null;
+      state.bgZoom = 1;
+      state.bgOffset = { x: 0.5, y: 0.5 };
+    }
+    state.pattern = b.dataset.val; saveLS(LS.pattern, state.pattern); syncControlsUI(); render();
+    scrollToPreview();
+  });
+  document.getElementById('btnBgUpload').addEventListener('click', () => {
+    document.getElementById('fileBg').click();
+  });
+  document.getElementById('fileBg').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    state.bgImage = await loadFileToImage(file);
+    state.bgZoom = 1;
+    state.bgOffset = { x: 0.5, y: 0.5 };
+    e.target.value = '';
+    syncControlsUI();
+    render();
+    showToast('배경 사진 적용 완료!');
+  });
+  const bgZoomSlider = document.getElementById('bgZoomSlider');
+  if (bgZoomSlider) {
+    bgZoomSlider.addEventListener('input', () => {
+      state.bgZoom = Math.max(1, Math.min(3, Number(bgZoomSlider.value) / 100));
+      document.getElementById('bgZoomVal').textContent = `${Math.round(state.bgZoom * 100)}%`;
+      render();
+    });
+  }
+  const bgPanXSlider = document.getElementById('bgPanXSlider');
+  if (bgPanXSlider) {
+    bgPanXSlider.addEventListener('input', () => {
+      state.bgOffset.x = Number(bgPanXSlider.value) / 100;
+      document.getElementById('bgPanXVal').textContent = `${bgPanXSlider.value}%`;
+      render();
+    });
+  }
+  const bgPanYSlider = document.getElementById('bgPanYSlider');
+  if (bgPanYSlider) {
+    bgPanYSlider.addEventListener('input', () => {
+      state.bgOffset.y = Number(bgPanYSlider.value) / 100;
+      document.getElementById('bgPanYVal').textContent = `${bgPanYSlider.value}%`;
+      render();
+    });
+  }
+  document.getElementById('paperSwatches').addEventListener('click', (e) => {
+    const randBtn = e.target.closest('#btnPaperRand');
+    if (randBtn) {
+      state.bgImage = null;
+      state.paper = pickRandomColor(state.paper);
+      saveLS(LS.paper, state.paper);
+      syncControlsUI();
+      render();
+      scrollToPreview();
+      showToast('배경 색 랜덤 변경!');
+      return;
+    }
+    const b = e.target.closest('.swatch[data-color]'); if (!b) return;
+    state.bgImage = null;
+    state.paper = b.dataset.color;
+    saveLS(LS.paper, state.paper);
+    syncControlsUI();
+    render();
+    scrollToPreview();
+  });
+  document.getElementById('paperCustom').addEventListener('input', (e) => {
+    state.paper = e.target.value; saveLS(LS.paper, state.paper); syncControlsUI(); render();
+  });
+  document.getElementById('noiseSlider').addEventListener('input', (e) => {
+    state.noise = Number(e.target.value);
+    document.getElementById('noiseVal').textContent = String(state.noise);
+    render();
+  });
+  document.getElementById('noiseSlider').addEventListener('change', (e) => {
+    saveLS(LS.noise, e.target.value);
+  });
+  document.getElementById('snowToggle').addEventListener('click', () => {
+    state.snow = !state.snow;
+    saveLS(LS.snow, state.snow ? '1' : '0');
+    syncControlsUI();
+    render();
+  });
+  document.getElementById('captionInput').addEventListener('input', (e) => {
+    state.caption = e.target.value;
+    saveLS(LS.caption, state.caption);
+    render();
+  });
+
+  // Export only the currently selected frame as a fresh crisp PNG (blob URL for iOS WebView reliability)
+  document.getElementById('btnSave').addEventListener('click', () => {
+    exportCurrentFrame({ openShareSheet: true });
+  });
+  document.getElementById('modalDownload').addEventListener('click', (e) => {
+    if (!e.currentTarget.getAttribute('href') || e.currentTarget.getAttribute('href') === '#') {
+      e.preventDefault();
+      exportCurrentFrame({ openShareSheet: true });
+    }
+  });
+  document.getElementById('btnCloseModal').addEventListener('click', () => {
+    document.getElementById('previewModal').classList.remove('show');
+  });
+  document.getElementById('previewModal').addEventListener('click', (e) => {
+    if (e.target.id === 'previewModal') e.currentTarget.classList.remove('show');
+  });
+
+  // Default Christmas background: sparkling red-ribbon tree (bg-tree.webp)
+  const _defaultTreeBg = new Image();
+  loadAssetImg(_defaultTreeBg, 'bg-tree.webp', (loaded) => {
+    if (!state.bgImage) {
+      state.bgImage = loaded;
+      syncControlsUI();
+      render();
+    }
+  });
+
+  renderTplStrip();
+  renderSlotStrip();
+  syncControlsUI();
+  render();
+})();
+</script>
+</body>
+</html>
